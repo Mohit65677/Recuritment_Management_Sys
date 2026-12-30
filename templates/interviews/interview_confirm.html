@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Confirmation - {{ interview.application.applicant.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'interviews:interview_list' %}">Interviews</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'interviews:interview_detail' interview.pk %}">{{ interview.application.applicant.full_name }}</a></li>
+                <li class="breadcrumb-item active">Confirmation</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h5 class="mb-0"><i class="bi bi-check-circle"></i> Interview Confirmation</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <strong>Candidate:</strong> {{ interview.application.applicant.full_name }}<br>
+                    <strong>Job:</strong> {{ interview.application.job.title }}<br>
+                    <strong>Date:</strong> {{ interview.interview_date|date:"M d, Y" }}<br>
+                    <strong>Time:</strong> {{ interview.interview_time }}
+                </div>
+
+                <p><strong>Current Confirmation Status:</strong>
+                    <span class="badge bg-{% if interview.confirmation_status == 'CONFIRMED' %}success{% elif interview.confirmation_status == 'DECLINED' %}danger{% elif interview.confirmation_status == 'NO_RESPONSE' %}dark{% else %}secondary{% endif %}">
+                        {{ interview.get_confirmation_status_display }}
+                    </span>
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2">
+                        {% if interview.confirmation_status != 'CONFIRMED' %}
+                        <button type="submit" name="action" value="confirm" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> Mark as Confirmed
+                        </button>
+                        {% endif %}
+                        {% if interview.confirmation_status != 'DECLINED' %}
+                        <button type="submit" name="action" value="decline" class="btn btn-danger">
+                            <i class="bi bi-x-circle"></i> Mark as Declined
+                        </button>
+                        {% endif %}
+                        {% if interview.confirmation_status != 'NO_RESPONSE' %}
+                        <button type="submit" name="action" value="no_response" class="btn btn-dark">
+                            <i class="bi bi-clock"></i> Mark as No Response
+                        </button>
+                        {% endif %}
+                    </div>
+                </form>
+
+                <div class="mt-4">
+                    <a href="{% url 'interviews:interview_detail' interview.pk %}" class="btn btn-outline-secondary">Back to Details</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

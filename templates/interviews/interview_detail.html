@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Interview Details - {{ interview.application.applicant.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'interviews:interview_list' %}">Interviews</a></li>
+                <li class="breadcrumb-item active">Interview Details</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card bg-white mb-4">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">{{ interview.application.applicant.full_name }}</h5>
+                <div>
+                    <a href="{% url 'interviews:interview_update' interview.pk %}" class="btn btn-sm btn-warning me-2">Edit</a>
+                    {% if interview.can_be_rescheduled %}
+                    <a href="{% url 'interviews:interview_reschedule' interview.pk %}" class="btn btn-sm btn-info me-2">Reschedule</a>
+                    {% endif %}
+                    {% if interview.can_be_cancelled %}
+                    <a href="{% url 'interviews:interview_cancel' interview.pk %}" class="btn btn-sm btn-danger">Cancel</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p><strong class="text-muted">Candidate:</strong> {{ interview.application.applicant.full_name }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong class="text-muted">Job:</strong> {{ interview.application.job.title }}</p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <p><strong class="text-muted">Date:</strong> {{ interview.interview_date|date:"M d, Y" }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <p><strong class="text-muted">Time:</strong> {{ interview.interview_time }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <p><strong class="text-muted">Mode:</strong> <span class="badge bg-info">{{ interview.get_interview_mode_display }}</span></p>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <p><strong class="text-muted">Venue / Meeting Link:</strong>
+                        {% if interview.venue_or_meeting_link %}
+                        <a href="{{ interview.venue_or_meeting_link }}" target="_blank" rel="noopener noreferrer">{{ interview.venue_or_meeting_link }}</a>
+                        {% else %}
+                        <span class="text-muted">Not specified</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="mb-3">
+                    <p><strong class="text-muted">Interviewer:</strong>
+                        {{ interview.interviewer.user.get_full_name|default:interview.interviewer.user.username }}
+                    </p>
+                </div>
+                <div class="mb-3">
+                    <p><strong class="text-muted">Status:</strong>
+                        <span class="badge bg-{% if interview.interview_status == 'SCHEDULED' %}primary{% elif interview.interview_status == 'CONFIRMED' %}success{% elif interview.interview_status == 'RESCHEDULED' %}warning{% elif interview.interview_status == 'CANCELLED' %}secondary{% elif interview.interview_status == 'COMPLETED' %}info{% elif interview.interview_status == 'NO_SHOW' %}danger{% elif interview.interview_status == 'NO_RESPONSE' %}dark{% elif interview.interview_status == 'DECLINED' %}danger{% else %}secondary{% endif %}">
+                            {{ interview.get_interview_status_display }}
+                        </span>
+                    </p>
+                </div>
+                <div class="mb-3">
+                    <p><strong class="text-muted">Confirmation:</strong>
+                        <span class="badge bg-{% if interview.confirmation_status == 'CONFIRMED' %}success{% elif interview.confirmation_status == 'DECLINED' %}danger{% elif interview.confirmation_status == 'NO_RESPONSE' %}dark{% else %}secondary{% endif %}">
+                            {{ interview.get_confirmation_status_display }}
+                        </span>
+                        {% if interview.confirmed_at %}
+                        <br><small>Confirmed at: {{ interview.confirmed_at|date:"M d, Y H:i" }}</small>
+                        {% endif %}
+                    </p>
+                </div>
+                {% if interview.reschedule_count > 0 %}
+                <div class="mb-3">
+                    <p><strong class="text-muted">Reschedule Count:</strong> {{ interview.reschedule_count }}</p>
+                    {% if interview.rescheduled_from %}
+                    <p><strong class="text-muted">Originally Scheduled:</strong> {{ interview.rescheduled_from.interview_date|date:"M d, Y" }}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+                <div class="mb-3">
+                    <h6>Confirmation Actions</h6>
+                    <form method="post" action="{% url 'interviews:interview_confirm' interview.pk %}" class="d-inline">
+                        {% csrf_token %}
+                        {% if interview.confirmation_status != 'CONFIRMED' %}
+                        <button type="submit" name="action" value="confirm" class="btn btn-success btn-sm">Confirm</button>
+                        {% endif %}
+                        {% if interview.confirmation_status != 'DECLINED' %}
+                        <button type="submit" name="action" value="decline" class="btn btn-danger btn-sm">Decline</button>
+                        {% endif %}
+                        {% if interview.confirmation_status != 'NO_RESPONSE' %}
+                        <button type="submit" name="action" value="no_response" class="btn btn-dark btn-sm">No Response</button>
+                        {% endif %}
+                    </form>
+                    <a href="{% url 'interviews:interview_feedback' interview.pk %}" class="btn btn-primary btn-sm">Add Feedback</a>
+                </div>
+                {% if interview.feedback %}
+                <div class="mb-3">
+                    <h6>Feedback</h6>
+                    <p>{{ interview.feedback|linebreaksbr }}</p>
+                    {% if interview.rating %}
+                    <p><strong>Rating:</strong> {{ interview.rating }}/5</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="mb-0"><i class="bi bi-info-circle"></i> Interview Summary</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Status</span>
+                        <span class="badge bg-{% if interview.interview_status == 'SCHEDULED' %}primary{% elif interview.interview_status == 'CONFIRMED' %}success{% else %}secondary{% endif %}">
+                            {{ interview.get_interview_status_display }}
+                        </span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Mode</span>
+                        <span>{{ interview.get_interview_mode_display }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Confirmation</span>
+                        <span>{{ interview.get_confirmation_status_display }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Reschedules</span>
+                        <span>{{ interview.reschedule_count }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Created</span>
+                        <span>{{ interview.created_at|date:"M d, Y H:i" }}</span>
+                    </li>
+                    {% if interview.updated_at != interview.created_at %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Last Updated</span>
+                        <span>{{ interview.updated_at|date:"M d, Y H:i" }}</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-white mt-4">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="mb-0"><i class="bi bi-arrow-repeat"></i> Related Actions</h6>
+            </div>
+            <div class="card-body">
+                <a href="{% url 'applicants:applicant_detail' interview.application.applicant.pk %}" class="btn btn-outline-primary w-100 mb-2">
+                    View Applicant Profile
+                </a>
+                <a href="{% url 'jobs:job_detail' interview.application.job.pk %}" class="btn btn-outline-secondary w-100">
+                    View Job Details
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

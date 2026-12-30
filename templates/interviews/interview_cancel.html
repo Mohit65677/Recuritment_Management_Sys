@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Cancel Interview - {{ interview.application.applicant.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'interviews:interview_list' %}">Interviews</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'interviews:interview_detail' interview.pk %}">{{ interview.application.applicant.full_name }}</a></li>
+                <li class="breadcrumb-item active">Cancel</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card bg-white border-danger">
+            <div class="card-header bg-white border-bottom border-danger">
+                <h5 class="mb-0 text-danger"><i class="bi bi-calendar-x"></i> Cancel Interview</h5>
+            </div>
+            <div class="card-body">
+                <p>Are you sure you want to cancel the interview for "<strong>{{ interview.application.applicant.full_name }}</strong>"?</p>
+                <p><strong>Job:</strong> {{ interview.application.job.title }}</p>
+                <p><strong>Date:</strong> {{ interview.interview_date|date:"M d, Y" }}</p>
+                <p><strong>Time:</strong> {{ interview.interview_time }}</p>
+                <p class="text-muted">This action cannot be undone. The interview will be marked as cancelled.</p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Cancellation Reason</label>
+                        <textarea name="reason" id="reason" class="form-control" rows="3" placeholder="Reason for cancellation..."></textarea>
+                    </div>
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'interviews:interview_detail' interview.pk %}" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-danger">Cancel Interview</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

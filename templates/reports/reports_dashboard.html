@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Reports & Analytics - Recruitment{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+        margin-bottom: 1.5rem;
+    }
+    .stat-card:hover {
+        transform: translateY(-2px);
+    }
+    .stat-icon {
+        font-size: 2rem;
+        opacity: 0.2;
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+    }
+    .stat-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+    }
+    .stat-label {
+        font-size: 0.9rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+        margin-bottom: 1.5rem;
+    }
+    .report-section {
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background: #fff;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+    }
+    .report-section h5 {
+        border-bottom: 2px solid #0d6efd;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1rem;
+        color: #0d6efd;
+    }
+    .filter-bar {
+        background: #f8f9fa;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+    }
+    .table-container {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 1rem;
+    }
+    .export-btn {
+        background: #28a745;
+        border: none;
+        color: white;
+    }
+    .export-btn:hover {
+        background: #218838;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item active"><i class="bi bi-bar-chart"></i> Reports & Analytics</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<!-- Summary Stat Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-white">
+            <div class="card-body position-relative p-4">
+                <i class="bi bi-briefcase stat-icon"></i>
+                <div class="stat-value">{{ total_jobs }}</div>
+                <div class="stat-label">Total Jobs</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-white">
+            <div class="card-body position-relative p-4">
+                <i class="bi bi-check-circle stat-icon"></i>
+                <div class="stat-value text-success">{{ active_jobs }}</div>
+                <div class="stat-label">Active Jobs</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-white">
+            <div class="card-body position-relative p-4">
+                <i class="bi bi-people stat-icon"></i>
+                <div class="stat-value">{{ total_applicants }}</div>
+                <div class="stat-label">Total Applicants</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-white">
+            <div class="card-body position-relative p-4">
+                <i class="bi bi-file-earmark-person stat-icon"></i>
+                <div class="stat-value">{{ total_applications }}</div>
+                <div class="stat-label">Total Applications</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card bg-white">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-pie-chart"></i> Jobs by Posting Status</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="chart-container">
+                    <canvas id="jobStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="card bg-white">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-bar-chart"></i> Applications by Status</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="chart-container">
+                    <canvas id="appStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card bg-white">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-graph-up"></i> Applications Over Last 30 Days</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="chart-container">
+                    <canvas id="dailyAppsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report 1 & 2: Jobs -->
+<div class="report-section">
+    <h5><i class="bi bi-briefcase"></i> 1 & 2. Job Statistics</h5>
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-primary">{{ total_jobs }}</div>
+                <div class="stat-label">Total Jobs</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-success">{{ active_jobs }}</div>
+                <div class="stat-label">Active Jobs</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-secondary">{{ closed_jobs }}</div>
+                <div class="stat-label">Closed Jobs</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-warning">{{ draft_jobs }}</div>
+                <div class="stat-label">Draft Jobs</div>
+            </div>
+        </div>
+    </div>
+    <a href="{% url 'reports:report_jobs' %}" class="btn btn-outline-primary btn-sm mt-2">View Detailed Jobs Report →</a>
+</div>
+
+<!-- Report 3 & 4: Applicants -->
+<div class="report-section">
+    <h5><i class="bi bi-people"></i> 3 & 4. Applicant Statistics</h5>
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-info">{{ total_applicants }}</div>
+                <div class="stat-label">Total Applicants</div>
+            </div>
+        </div>
+    </div>
+    <div class="chart-container" style="max-width: 500px; margin: 0 auto;">
+        <canvas id="categoryChart"></canvas>
+    </div>
+    <a href="{% url 'reports:report_applicants' %}" class="btn btn-outline-primary btn-sm mt-2">View Detailed Applicants Report →</a>
+</div>
+
+<!-- Report 5: Applications per Job -->
+<div class="report-section">
+    <h5><i class="bi bi-file-earmark-person"></i> 5. Applications per Job (Top 10)</h5>
+    <div class="table-container">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr><th>Job Title</th><th>Applications</th></tr>
+            </thead>
+            <tbody>
+                {% for i in range(apps_per_job_labels|length) %}
+                <tr>
+                    <td>{{ apps_per_job_labels[i] }}</td>
+                    <td>{{ apps_per_job_data[i] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <a href="{% url 'reports:report_applications' %}" class="btn btn-outline-primary btn-sm mt-2">View Detailed Applications Report →</a>
+</div>
+
+<!-- Report 6 & 7: Shortlisted, On Hold, Not Shortlisted -->
+<div class="report-section">
+    <h5><i class="bi bi-star"></i> 6 & 7. Screening Statistics</h5>
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-success">{{ shortlisted_count }}</div>
+                <div class="stat-label">Shortlisted Candidates</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-warning">{{ on_hold_candidates }}</div>
+                <div class="stat-label">On Hold</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-danger">{{ not_shortlisted_candidates }}</div>
+                <div class="stat-label">Not Shortlisted</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report 8: Calling Outcomes -->
+<div class="report-section">
+    <h5><i class="bi bi-telephone-outbound"></i> 8. Calling Outcomes</h5>
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-primary">{{ total_calls }}</div>
+                <div class="stat-label">Total Calls</div>
+            </div>
+        </div>
+    </div>
+    <div class="chart-container" style="max-width: 500px; margin: 0 auto;">
+        <canvas id="callingOutcomeChart"></canvas>
+    </div>
+    <a href="{% url 'reports:report_calling' %}" class="btn btn-outline-primary btn-sm mt-2">View Detailed Calling Report →</a>
+</div>
+
+<!-- Report 9 & 10: Interviews & Confirmations -->
+<div class="report-section">
+    <h5><i class="bi bi-calendar-event"></i> 9 & 10. Interview Statistics</h5>
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-info">{{ total_interviews }}</div>
+                <div class="stat-label">Total Interviews</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-success">{{ completed_interviews }}</div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-primary">{{ scheduled_interviews }}</div>
+                <div class="stat-label">Scheduled</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-light text-center p-3">
+                <div class="stat-value text-warning">{{ avg_rating }}</div>
+                <div class="stat-label">Avg Rating</div>
+            </div>
+        </div>
+    </div>
+    <a href="{% url 'reports:report_interviews' %}" class="btn btn-outline-primary btn-sm mt-2">View Detailed Interview Report →</a>
+</div>
+
+<!-- Final Summary Link -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card bg-white text-center p-4">
+            <h5>Final Recruitment Summary</h5>
+            <p class="text-muted">View the complete recruitment summary with all key metrics and conversion funnel.</p>
+            <a href="{% url 'reports:recruitment_summary' %}" class="btn btn-primary">View Recruitment Summary →</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Jobs by Posting Status Chart
+        new Chart(document.getElementById('jobStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: {{ job_status_labels|safe }},
+                datasets: [{
+                    data: {{ job_status_data|safe }},
+                    backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6c757d']
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // Applications by Status Chart
+        new Chart(document.getElementById('appStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: {{ app_status_labels|safe }},
+                datasets: [{
+                    data: {{ app_status_data|safe }},
+                    backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6c757d']
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // Category Chart
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'bar',
+            data: {
+                labels: {{ category_labels|safe }},
+                datasets: [{
+                    label: 'Applicants',
+                    data: {{ category_data|safe }},
+                    backgroundColor: '#0d6efd'
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+
+        // Calling Outcome Chart
+        new Chart(document.getElementById('callingOutcomeChart'), {
+            type: 'doughnut',
+            data: {
+                labels: {{ call_outcome_labels|safe }},
+                datasets: [{
+                    data: {{ call_outcome_data|safe }},
+                    backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6c757d', '#20c997', '#fd7e14']
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // Daily Applications Chart
+        new Chart(document.getElementById('dailyAppsChart'), {
+            type: 'line',
+            data: {
+                labels: {{ daily_app_labels|safe }},
+                datasets: [{
+                    label: 'Applications',
+                    data: {{ daily_app_data|safe }},
+                    borderColor: '#0d6efd',
+                    fill: false,
+                    tension: 0.4
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+    });
+</script>
+{% endblock %}

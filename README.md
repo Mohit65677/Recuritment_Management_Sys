@@ -23,6 +23,7 @@ recruitment_sys/
 ├── templates/          # Shared HTML templates (Bootstrap 5)
 ├── static/             # CSS, JS
 ├── media/              # User uploads (resumes)
+├── docs/             # Documentation (calling provider integration)
 ├── .env                # Environment variables (secrets, not committed)
 ├── .gitignore
 ├── manage.py
@@ -233,7 +234,115 @@ python manage.py test    # PASSED — 114 tests, 0 failures
 python manage.py demo_data  # Creates 3 demo job postings
 ```
 
+## Milestone 6 — Consent-Aware Calling Prototype (Complete)
+
+### What was implemented
+- **Calling Dashboard:** Select shortlisted candidates for calling; shows consent status, last call, last outcome, and whether the applicant can be called.
+- **Consent Management:** Record consent (GIVEN/NOT_GIVEN/WITHDRAWN) with timestamp per applicant.
+- **Opt-Out Management:** Record opt-out timestamp; withdrawn consent blocks all future calls.
+- **Simulate Call:** Simulate a call button — no actual phone calls are made. Records call outcome, duration, and operator notes.
+- **Call Outcomes:** ANSWERED, NO_ANSWER, BUSY, INVALID_NUMBER, CALLBACK_REQUESTED, INTERESTED, NOT_INTERESTED.
+- **Call History:** All call logs stored with applicant, consent status, outcome, timestamp, and duration.
+- **Applicant-wise Call Logs:** View all calls for a specific applicant.
+- **Frequency Restrictions:** Max 3 calls per day per applicant; minimum 2 hours between calls (only counts calls with outcomes).
+- **Consent Validation:** Cannot record a call outcome without valid consent; blocked for NOT_GIVEN or WITHDRAWN.
+- **No Actual Calls:** All calls are simulated (`simulated_call=True`). No bulk automated calling.
+- **Provider Documentation:** `docs/calling_provider_integration.md` — proposed calling providers, integration architecture, approvals required for live implementation.
+
+### CallLog Model Updates
+- **CallOutcome TextChoices:** ANSWERED, NO_ANSWER, BUSY, INVALID_NUMBER, CALLBACK_REQUESTED, INTERESTED, NOT_INTERESTED.
+- **New fields:** `call_duration_seconds`, `operator_notes`, `opt_out_at` index.
+- **Consent-aware `clean()`:** Blocks call outcomes without valid consent.
+- **Frequency `clean()`:** Blocks calls exceeding daily limit or minimum hours between calls (only counts calls with outcomes).
+- **`can_be_called()` method:** Returns whether an applicant can be called right now, with reason.
+
+### URL routing (calling app)
+- `/calling/` → `calling:call_log_list` (all call history)
+- `/calling/dashboard/` → `calling:calling_dashboard` (select shortlisted candidates)
+- `/calling/<int:applicant_pk>/consent/` → `calling:record_consent`
+- `/calling/<int:applicant_pk>/opt-out/` → `calling:record_opt_out`
+- `/calling/<int:applicant_pk>/simulate-call/` → `calling:simulate_call`
+- `/calling/<int:applicant_pk>/logs/` → `calling:applicant_call_logs`
+
+### Navigation
+- Sidebar "Calling" item active on all calling-related URLs (`app_name == 'calling'`).
+- Dashboard shows all shortlisted applicants with call eligibility status.
+
+### Protection
+- All calling views require `@login_required`.
+- Unauthenticated users redirected to login with `next` parameter.
+- Consent-aware: calls blocked without valid consent or after opt-out.
+
+### Migration
+- `calling/0002_calllog_call_duration_seconds_calllog_operator_notes_and_more` — adds call_duration_seconds, operator_notes fields, updates CallOutcome choices, adds opt_out_at index.
+
+### Tests
+- 136 tests total (across all apps) including calling CRUD, consent validation, opt-out, frequency restrictions, call logging, and provider documentation — all passing.
+
+### Verification
+```
+python manage.py check   # PASSED — no issues
+python manage.py test    # PASSED — 136 tests, 0 failures
+```
+
+## Milestone 7 — Interview Management (Complete)
+
+### What was implemented
+- **Interview Scheduling:** Schedule interviews for shortlisted applications via `interviews:interview_create`. Candidate and job selection from shortlisted applicants only.
+- **Interview Details:** Date, time, online/offline mode (IN_PERSON, VIRTUAL, PHONE), venue or meeting link, interviewer information.
+- **Confirmation Tracking:** Confirmation status (PENDING, CONFIRMED, DECLINED, NO_RESPONSE) with timestamp. Confirm/decline/no-response actions per interview.
+- **Interview Statuses:** SCHEDULED, CONFIRMED, RESCHEDULED, COMPLETED, CANCELLED, NO_SHOW, NO_RESPONSE, DECLINED.
+- **Rescheduling:** Reschedule interviews with full history tracking (`rescheduled_from`, `reschedule_count`). Previous interview marked as RESCHEDULED.
+- **Cancellation:** Cancel interviews with reason and timestamp.
+- **Interview Feedback:** Rating (1-5) and text feedback per interview.
+- **Interview History:** Per-applicant interview history view.
+- **Hiring Team Schedule:** Calendar-style schedule view with interviewer conflict detection (same interviewer, same date/time).
+- **Interviewer Conflict Detection:** Model-level validation prevents double-booking an interviewer at the same time.
+
+### Interview Model Updates
+- **InterviewStatus TextChoices:** SCHEDULED, CONFIRMED, RESCHEDULED, COMPLETED, CANCELLED, NO_SHOW, NO_RESPONSE, DECLINED.
+- **ConfirmationStatus TextChoices:** PENDING, CONFIRMED, DECLINED, NO_RESPONSE.
+- **New fields:** `rescheduled_from` (FK to self), `reschedule_count`, `confirmed_at`, `cancellation_reason`, `cancelled_at`.
+- **Consent-aware `clean()`:** Only shortlisted applications can be scheduled; interviewer conflict detection.
+- **`can_be_rescheduled()` / `can_be_cancelled()`:** State transition checks.
+- **`reschedule()`, `cancel()`, `confirm()`, `decline()`, `mark_no_response()`:** State transition methods.
+
+### URL routing (interviews app)
+- `/interviews/` → `interviews:interview_list` (with status/mode/interviewer filters)
+- `/interviews/schedule/` → `interviews:interview_create`
+- `/interviews/<int:pk>/` → `interviews:interview_detail`
+- `/interviews/<int:pk>/update/` → `interviews:interview_update`
+- `/interviews/<int:pk>/cancel/` → `interviews:interview_cancel`
+- `/interviews/<int:pk>/reschedule/` → `interviews:interview_reschedule`
+- `/interviews/<int:pk>/confirm/` → `interviews:interview_confirm`
+- `/interviews/<int:pk>/feedback/` → `interviews:interview_feedback`
+- `/interviews/applicant/<int:applicant_pk>/history/` → `interviews:interview_history`
+- `/interviews/schedule-view/` → `interviews:hiring_team_schedule`
+
+### Navigation
+- Sidebar "Interviews" item active on all interview-related URLs (`app_name == 'interviews'`).
+- Sidebar "Calling" → "Call Logs" renamed to "Calling".
+
+### Protection
+- All interview views require `@login_required`.
+- Unauthenticated users redirected to login with `next` parameter.
+- Only shortlisted applications can be scheduled for interviews.
+- Interviewer conflict detection at model level.
+
+### Migration
+- `interviews/0002_interview_cancellation_reason_interview_cancelled_at_and_more` — adds rescheduled_from, reschedule_count, confirmed_at, cancellation_reason, cancelled_at fields; updates InterviewStatus and ConfirmationStatus choices; adds confirmation_status index.
+
+### Tests
+- 158 tests total (across all apps) including interview scheduling, rescheduling, cancellation, confirmation, interviewer conflict detection, and form validation — all passing.
+
+### Verification
+```
+python manage.py check   # PASSED — no issues
+python manage.py test    # PASSED — 158 tests, 0 failures
+```
+
 ## Next Milestone (not started)
-- CRUD operations (create, update, delete) for CallLog, Interview.
-- Detailed detail pages for each model.
 - CSV exports in reports app.
+- Calling provider live integration (Twilio/Exotel) — see docs/calling_provider_integration.md.
+
+

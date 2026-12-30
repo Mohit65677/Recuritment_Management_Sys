@@ -52,13 +52,18 @@
                     </a>
                 </li>
                 <li class="{% if request.resolver_match.app_name == 'calling' %}active{% endif %}">
-                    <a href="{% url 'calling:call_log_list' %}">
-                        <i class="bi bi-telephone-outbound"></i> Call Logs
+                    <a href="{% url 'calling:calling_dashboard' %}">
+                        <i class="bi bi-telephone-outbound"></i> Calling
                     </a>
                 </li>
                 <li class="{% if request.resolver_match.app_name == 'interviews' %}active{% endif %}">
                     <a href="{% url 'interviews:interview_list' %}">
                         <i class="bi bi-calendar-event"></i> Interviews
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.app_name == 'reports' %}active{% endif %}">
+                    <a href="{% url 'reports:dashboard' %}">
+                        <i class="bi bi-bar-chart"></i> Reports
                     </a>
                 </li>
                 {% if request.user.profile.role == "ADMIN" %}

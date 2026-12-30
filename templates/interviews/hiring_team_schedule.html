@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Hiring Team Schedule - Recruitment{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item active"><i class="bi bi-calendar-week"></i> Team Schedule</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="card bg-white mb-4">
+    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center flex-wrap">
+        <div>
+            <h6 class="mb-0"><i class="bi bi-calendar-week"></i> Hiring Team Schedule</h6>
+        </div>
+        <form method="get" class="d-flex gap-2">
+            <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date|date:'Y-m-d' }}">
+            <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date|date:'Y-m-d' }}">
+            <button type="submit" class="btn btn-primary btn-sm">View</button>
+        </form>
+    </div>
+    <div class="card-body">
+        {% if conflicts %}
+        <div class="alert alert-warning mb-4">
+            <i class="bi bi-exclamation-triangle"></i>
+            <strong>Interviewer Conflicts Detected:</strong>
+            <ul class="mb-0 mt-2">
+                {% for existing, conflicting in conflicts %}
+                <li>{{ existing.interviewer.user.get_full_name|default:existing.interviewer.user.username }} has overlapping interviews on {{ existing.interview_date|date:"M d, Y" }} at {{ existing.interview_time }}:
+                    <strong>{{ existing.application.applicant.full_name }}</strong> and <strong>{{ conflicting.application.applicant.full_name }}</strong>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light sticky-top">
+                    <tr>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Candidate</th>
+                        <th>Job</th>
+                        <th>Mode</th>
+                        <th>Status</th>
+                        <th>Interviewer</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for date, day_interviews in schedule_by_date.items %}
+                    <tr>
+                        <td colspan="7" class="table-active fw-bold">
+                            {{ date|date:"l, M d, Y" }}
+                        </td>
+                    </tr>
+                    {% for interview in day_interviews %}
+                    <tr>
+                        <td>{{ interview.interview_date|date:"M d" }}</td>
+                        <td>{{ interview.interview_time }}</td>
+                        <td>{{ interview.application.applicant.full_name }}</td>
+                        <td>{{ interview.application.job.title }}</td>
+                        <td><span class="badge bg-info">{{ interview.get_interview_mode_display }}</span></td>
+                        <td>
+                            <span class="badge bg-{% if interview.interview_status == 'SCHEDULED' %}primary{% elif interview.interview_status == 'CONFIRMED' %}success{% elif interview.interview_status == 'RESCHEDULED' %}warning{% elif interview.interview_status == 'CANCELLED' %}secondary{% elif interview.interview_status == 'COMPLETED' %}info{% elif interview.interview_status == 'NO_SHOW' %}danger{% elif interview.interview_status == 'NO_RESPONSE' %}dark{% elif interview.interview_status == 'DECLINED' %}danger{% else %}secondary{% endif %}">
+                                {{ interview.get_interview_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ interview.interviewer.user.get_full_name|default:interview.interviewer.user.username }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">No interviews scheduled for this period.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

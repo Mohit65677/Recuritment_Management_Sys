@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Calling Dashboard - Recruitment{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item active"><i class="bi bi-telephone-outbound"></i> Calling Dashboard</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="card bg-white mb-4">
+    <div class="card-header bg-white border-bottom">
+        <h5 class="mb-0"><i class="bi bi-telephone-outbound"></i> Calling Dashboard</h5>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i>
+            <strong>Simulated calls only.</strong> No actual phone calls are made. All call records are simulated for testing purposes.
+        </div>
+
+        <div class="table-container">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Applicant</th>
+                        <th>Phone</th>
+                        <th>Consent Status</th>
+                        <th>Last Call</th>
+                        <th>Last Outcome</th>
+                        <th>Can Call</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in applicant_data %}
+                    <tr>
+                        <td>{{ data.applicant.full_name }}</td>
+                        <td>{{ data.applicant.phone }}</td>
+                        <td>
+                            <span class="badge bg-{% if data.consent_status == 'GIVEN' %}success{% elif data.consent_status == 'WITHDRAWN' %}danger{% else %}secondary{% endif %}">
+                                {{ data.consent_status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if data.latest_call %}
+                                {{ data.latest_call.called_at|date:"M d, Y H:i" }}
+                            {% else %}
+                                <span class="text-muted">Never called</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if data.latest_call and data.latest_call.call_outcome %}
+                                <span class="badge bg-info">{{ data.latest_call.get_call_outcome_display }}</span>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if data.can_call %}
+                                <span class="badge bg-success">Yes</span>
+                            {% else %}
+                                <span class="badge bg-danger">No</span>
+                            {% endif %}
+                            {% if data.reason %}
+                                <br><small class="text-muted">{{ data.reason }}</small>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if data.can_call and data.consent_status == 'GIVEN' %}
+                                <a href="{% url 'calling:simulate_call' data.applicant.pk %}" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-telephone"></i> Simulate Call
+                                </a>
+                            {% elif data.consent_status != 'GIVEN' %}
+                                <a href="{% url 'calling:record_consent' data.applicant.pk %}" class="btn btn-sm btn-warning">
+                                    <i class="bi bi-check-circle"></i> Give Consent
+                                </a>
+                            {% else %}
+                                <button class="btn btn-sm btn-secondary" disabled>
+                                    <i class="bi bi-ban"></i> Blocked
+                                </button>
+                            {% endif %}
+                            {% if data.consent_status == 'GIVEN' and not data.applicant.opt_out_at %}
+                                <a href="{% url 'calling:record_opt_out' data.applicant.pk %}" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-x-circle"></i> Opt-Out
+                                </a>
+                            {% endif %}
+                            <a href="{% url 'calling:applicant_call_logs' data.applicant.pk %}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-clock-history"></i> Logs
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No shortlisted applicants found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

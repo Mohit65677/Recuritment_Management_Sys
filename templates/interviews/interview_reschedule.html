@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Reschedule Interview - {{ interview.application.applicant.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'interviews:interview_list' %}">Interviews</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'interviews:interview_detail' interview.pk %}">{{ interview.application.applicant.full_name }}</a></li>
+                <li class="breadcrumb-item active">Reschedule</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h5 class="mb-0"><i class="bi bi-arrow-repeat"></i> Reschedule Interview</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <strong>Current:</strong> {{ interview.interview_date|date:"M d, Y" }} at {{ interview.interview_time }}
+                </div>
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                    {% endif %}
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="{{ form.interview_date.id_for_label }}" class="form-label">{{ form.interview_date.label }} <span class="text-danger">*</span></label>
+                            {{ form.interview_date }}
+                            {% if form.interview_date.errors %}
+                            <div class="invalid-feedback">{{ form.interview_date.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label for="{{ form.interview_time.id_for_label }}" class="form-label">{{ form.interview_time.label }} <span class="text-danger">*</span></label>
+                            {{ form.interview_time }}
+                            {% if form.interview_time.errors %}
+                            <div class="invalid-feedback">{{ form.interview_time.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label for="{{ form.interview_mode.id_for_label }}" class="form-label">{{ form.interview_mode.label }}</label>
+                            {{ form.interview_mode }}
+                            {% if form.interview_mode.errors %}
+                            <div class="invalid-feedback">{{ form.interview_mode.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.venue_or_meeting_link.id_for_label }}" class="form-label">{{ form.venue_or_meeting_link.label }}</label>
+                        {{ form.venue_or_meeting_link }}
+                        {% if form.venue_or_meeting_link.errors %}
+                        <div class="invalid-feedback">{{ form.venue_or_meeting_link.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.interviewer.id_for_label }}" class="form-label">{{ form.interviewer.label }}</label>
+                        {{ form.interviewer }}
+                        {% if form.interviewer.errors %}
+                        <div class="invalid-feedback">{{ form.interviewer.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <hr class="my-4">
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'interviews:interview_detail' interview.pk %}" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-arrow-repeat"></i> Reschedule
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

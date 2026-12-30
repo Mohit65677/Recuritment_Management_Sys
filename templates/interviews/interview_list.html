@@ -14,42 +14,109 @@
     </div>
 </div>
 
-<div class="card bg-white">
-    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
-        <h6 class="mb-0"><i class="bi bi-calendar-event"></i> Interviews</h6>
-        <a href="#" class="btn btn-sm btn-primary">Schedule Interview</a>
+<div class="card bg-white mb-4">
+    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center flex-wrap">
+        <div>
+            <h6 class="mb-0"><i class="bi bi-calendar-event"></i> Interviews</h6>
+        </div>
+        <a href="{% url 'interviews:interview_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Schedule Interview
+        </a>
+        <a href="{% url 'interviews:hiring_team_schedule' %}" class="btn btn-outline-info ms-2">
+            <i class="bi bi-calendar-week"></i> Team Schedule
+        </a>
     </div>
-    <div class="table-container">
-        <table class="table table-hover mb-0">
-            <thead>
-                <tr>
-                    <th>Applicant</th>
-                    <th>Job</th>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Mode</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for interview in interviews %}
-                <tr>
-                    <td>{{ interview.application.applicant.full_name }}</td>
-                    <td>{{ interview.application.job.title }}</td>
-                    <td>{{ interview.interview_date }}</td>
-                    <td>{{ interview.interview_time }}</td>
-                    <td>{{ interview.get_interview_mode_display }}</td>
-                    <td>
-                        <span class="badge bg-{% if interview.interview_status == 'SCHEDULED' %}info{% elif interview.interview_status == 'COMPLETED' %}success{% else %}secondary{% endif %}">
-                            {{ interview.get_interview_status_display }}
-                        </span>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="6" class="text-center text-muted">No interviews found.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div class="card-body">
+        <!-- Filter Form -->
+        <form method="get" class="row g-3 mb-4">
+            <div class="col-md-3">
+                <label class="form-label visually-hidden">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for value, label in interview_statuses %}
+                    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label visually-hidden">Mode</label>
+                <select name="mode" class="form-select">
+                    <option value="">All Modes</option>
+                    {% for value, label in interview_modes %}
+                    <option value="{{ value }}" {% if mode_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label visually-hidden">Interviewer</label>
+                <select name="interviewer" class="form-select">
+                    <option value="">All Interviewers</option>
+                    {% for interviewer in interviewers %}
+                    <option value="{{ interviewer.pk }}" {% if interviewer_filter|stringformat:"s" == interviewer.pk|stringformat:"s" %}selected{% endif %}>
+                        {{ interviewer.user.get_full_name|default:interviewer.user.username }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">Filter</button>
+            </div>
+        </form>
+
+        <!-- Interviews Table -->
+        <div class="table-container">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Candidate</th>
+                        <th>Job</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Mode</th>
+                        <th>Status</th>
+                        <th>Confirmation</th>
+                        <th>Interviewer</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for interview in interviews %}
+                    <tr>
+                        <td>{{ interview.application.applicant.full_name }}</td>
+                        <td>{{ interview.application.job.title }}</td>
+                        <td>{{ interview.interview_date|date:"M d, Y" }}</td>
+                        <td>{{ interview.interview_time }}</td>
+                        <td><span class="badge bg-info">{{ interview.get_interview_mode_display }}</span></td>
+                        <td>
+                            <span class="badge bg-{% if interview.interview_status == 'SCHEDULED' %}primary{% elif interview.interview_status == 'CONFIRMED' %}success{% elif interview.interview_status == 'RESCHEDULED' %}warning{% elif interview.interview_status == 'CANCELLED' %}secondary{% elif interview.interview_status == 'COMPLETED' %}info{% elif interview.interview_status == 'NO_SHOW' %}danger{% elif interview.interview_status == 'NO_RESPONSE' %}dark{% elif interview.interview_status == 'DECLINED' %}danger{% else %}secondary{% endif %}">
+                                {{ interview.get_interview_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if interview.confirmation_status == 'CONFIRMED' %}success{% elif interview.confirmation_status == 'DECLINED' %}danger{% elif interview.confirmation_status == 'NO_RESPONSE' %}dark{% else %}secondary{% endif %}">
+                                {{ interview.get_confirmation_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ interview.interviewer.user.get_full_name|default:interviewer.interviewer.user.username }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'interviews:interview_detail' interview.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+                            {% if interview.interview_status not in 'CANCELLED,NO_SHOW,COMPLETED' %}
+                            <a href="{% url 'interviews:interview_update' interview.pk %}" class="btn btn-sm btn-outline-warning">Edit</a>
+                            {% endif %}
+                            {% if interview.can_be_rescheduled %}
+                            <a href="{% url 'interviews:interview_reschedule' interview.pk %}" class="btn btn-sm btn-outline-info">Reschedule</a>
+                            {% endif %}
+                            {% if interview.can_be_cancelled %}
+                            <a href="{% url 'interviews:interview_cancel' interview.pk %}" class="btn btn-sm btn-outline-danger">Cancel</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="9" class="text-center text-muted py-4">No interviews found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 {% endblock %}

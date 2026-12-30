@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Call Logs - {{ applicant.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'calling:calling_dashboard' %}">Calling Dashboard</a></li>
+                <li class="breadcrumb-item active">Call Logs</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card bg-white mb-4">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-clock-history"></i> Call History for {{ applicant.full_name }}</h6>
+                <a href="{% url 'calling:calling_dashboard' %}" class="btn btn-sm btn-outline-secondary">Back to Dashboard</a>
+            </div>
+            <div class="table-container">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Consent</th>
+                            <th>Outcome</th>
+                            <th>Called At</th>
+                            <th>Duration</th>
+                            <th>Simulated</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for call in call_logs %}
+                        <tr>
+                            <td>
+                                <span class="badge bg-{% if call.consent_status == 'GIVEN' %}success{% elif call.consent_status == 'WITHDRAWN' %}danger{% else %}secondary{% endif %}">
+                                    {{ call.get_consent_status_display }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if call.call_outcome %}
+                                    <span class="badge bg-info">{{ call.get_call_outcome_display }}</span>
+                                {% else %}
+                                    <span class="text-muted">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ call.called_at|date:"M d, Y H:i" }}</td>
+                            <td>{% if call.call_duration_seconds %}{{ call.call_duration_seconds }}s{% else %}-{% endif %}</td>
+                            <td>{% if call.simulated_call %}<span class="text-success">Yes</span>{% else %}No{% endif %}</td>
+                            <td>{{ call.notes|default:"-" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">No call logs for this applicant.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="mb-0"><i class="bi bi-person"></i> Applicant Info</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>Name:</strong> {{ applicant.full_name }}</p>
+                <p><strong>Email:</strong> {{ applicant.email }}</p>
+                <p><strong>Phone:</strong> {{ applicant.phone }}</p>
+                <p><strong>Location:</strong> {{ applicant.location|default:"-" }}</p>
+                <hr>
+                <h6>Quick Actions</h6>
+                {% if applicant.call_logs.last.consent_status != 'GIVEN' or not applicant.call_logs.last %}
+                <a href="{% url 'calling:record_consent' applicant.pk %}" class="btn btn-primary w-100 mb-2">
+                    <i class="bi bi-check-circle"></i> Give Consent
+                </a>
+                {% else %}
+                <a href="{% url 'calling:simulate_call' applicant.pk %}" class="btn btn-success w-100 mb-2">
+                    <i class="bi bi-telephone-outbound"></i> Simulate Call
+                </a>
+                <a href="{% url 'calling:record_opt_out' applicant.pk %}" class="btn btn-outline-danger w-100">
+                    <i class="bi bi-x-circle"></i> Opt-Out
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
