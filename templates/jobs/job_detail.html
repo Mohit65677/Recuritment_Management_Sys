@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}{{ job.title }} - Job Details{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'jobs:job_list' %}">Job Postings</a></li>
+                <li class="breadcrumb-item active">{{ job.title }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card bg-white mb-4">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">{{ job.title }}</h5>
+                <div>
+                    <a href="{% url 'jobs:job_update' job.pk %}" class="btn btn-sm btn-warning me-2">Edit</a>
+                    <a href="{% url 'jobs:job_delete' job.pk %}" class="btn btn-sm btn-danger">Delete</a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p><strong class="text-muted">Department:</strong> {{ job.department }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong class="text-muted">Location:</strong> {{ job.location }}</p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <p><strong class="text-muted">Employment Type:</strong> <span class="badge bg-info">{{ job.get_employment_type_display }}</span></p>
+                    </div>
+                    <div class="col-md-4">
+                        <p><strong class="text-muted">Experience Required:</strong> {{ job.experience_required }} years</p>
+                    </div>
+                    <div class="col-md-4">
+                        <p><strong class="text-muted">Salary Range:</strong> {{ job.salary_range|default:"Not specified" }}</p>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <p><strong class="text-muted">Posting Status:</strong>
+                        <span class="badge bg-{% if job.posting_status == 'ACTIVE' %}success{% elif job.posting_status == 'DRAFT' %}warning{% elif job.posting_status == 'CLOSED' %}secondary{% else %}dark{% endif %}">
+                            {{ job.get_posting_status_display }}
+                        </span>
+                    </p>
+                </div>
+                <div class="mb-3">
+                    <p><strong class="text-muted">Source:</strong> {{ job.get_source_display }}</p>
+                </div>
+                {% if job.external_reference %}
+                <div class="mb-3">
+                    <p><strong class="text-muted">External Reference:</strong> {{ job.external_reference }}</p>
+                </div>
+                {% endif %}
+                {% if job.posting_url %}
+                <div class="mb-3">
+                    <p><strong class="text-muted">Indeed URL:</strong> <a href="{{ job.posting_url }}" target="_blank" rel="noopener noreferrer">{{ job.posting_url }}</a></p>
+                </div>
+                {% endif %}
+                <div class="mb-3">
+                    <p><strong class="text-muted">Posted on:</strong> {{ job.posting_date|date:"M d, Y" }}</p>
+                    <p><strong class="text-muted">Last updated:</strong> {{ job.updated_at|date:"M d, Y H:i" }}</p>
+                </div>
+                <div class="mb-3">
+                    <h6>Job Description</h6>
+                    <p>{{ job.description|linebreaksbr }}</p>
+                </div>
+                <div class="mb-3">
+                    <h6>Required Skills</h6>
+                    <p>{{ job.required_skills|default:"Not specified"|linebreaksbr }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-white mb-4">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="mb-0"><i class="bi bi-info-circle"></i> Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <a href="{% url 'jobs:job_list' %}" class="btn btn-outline-primary w-100 mb-2">Back to Job Listings</a>
+                <a href="{% url 'applicants:applicant_list' %}" class="btn btn-outline-success w-100 mb-2">View Applicants</a>
+                {% if job.external_reference %}
+                <a href="#" class="btn btn-outline-secondary w-100 mb-2" disabled>Track on Indeed</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="mb-0"><i class="bi bi-tag"></i> Job Summary</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Status</span>
+                        <span class="badge bg-{% if job.posting_status == 'ACTIVE' %}success{% elif job.posting_status == 'DRAFT' %}warning{% elif job.posting_status == 'CLOSED' %}secondary{% else %}dark{% endif %}">
+                            {{ job.get_posting_status_display }}
+                        </span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Source</span>
+                        <span>{{ job.get_source_display }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Experience</span>
+                        <span>{{ job.experience_required }} years</span>
+                    </li>
+                    {% if job.salary_range %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Salary</span>
+                        <span>{{ job.salary_range }}</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

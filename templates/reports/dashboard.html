@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard - Recruitment{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+    }
+    .stat-card:hover {
+        transform: translateY(-2px);
+    }
+    .stat-icon {
+        font-size: 2rem;
+        opacity: 0.2;
+        position: absolute;
+        top: 1.2rem;
+        right: 1.2rem;
+    }
+    .stat-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+    }
+    .stat-label {
+        font-size: 0.9rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+    .table-container {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .nav-pills .nav-link.active {
+        background-color: #0d6efd;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item active"><i class="bi bi-house-door"></i> Dashboard</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-white">
+            <div class="card-body position-relative">
+                <i class="bi bi-briefcase stat-icon"></i>
+                <div class="stat-value">{{ total_jobs }}</div>
+                <div class="stat-label">Total Jobs</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-white">
+            <div class="card-body position-relative">
+                <i class="bi bi-check-circle stat-icon"></i>
+                <div class="stat-value text-success">{{ active_jobs }}</div>
+                <div class="stat-label">Active Jobs</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-white">
+            <div class="card-body position-relative">
+                <i class="bi bi-people stat-icon"></i>
+                <div class="stat-value">{{ total_applicants }}</div>
+                <div class="stat-label">Total Applicants</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card bg-white">
+            <div class="card-body position-relative">
+                <i class="bi bi-file-earmark-person stat-icon"></i>
+                <div class="stat-value">{{ total_applications }}</div>
+                <div class="stat-label">Applications</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="mb-0"><i class="bi bi-bar-chart"></i> Applications by Status</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="chart-container">
+                    <canvas id="appStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="mb-0"><i class="bi bi-pie-chart"></i> Jobs by Posting Status</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="chart-container">
+                    <canvas id="jobStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="mb-0"><i class="bi bi-clock-history"></i> Applications (Last 7 Days)</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="chart-container">
+                    <canvas id="dailyAppsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-briefcase"></i> Recent Jobs</h6>
+                <a href="#" class="btn btn-sm btn-primary">View All</a>
+            </div>
+            <div class="table-container">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Department</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for job in recent_jobs %}
+                        <tr>
+                            <td>{{ job.title }}</td>
+                            <td>{{ job.department }}</td>
+                            <td>{{ job.location }}</td>
+                            <td>
+                                <span class="badge bg-{% if job.posting_status == 'ACTIVE' %}success{% elif job.posting_status == 'DRAFT' %}warning{% else %}secondary{% endif %}">
+                                    {{ job.get_posting_status_display }}
+                                </span>
+                            </td>
+                            <td>{{ job.posting_date }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted">No jobs found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-people"></i> Recent Applicants</h6>
+                <a href="#" class="btn btn-sm btn-primary">View All</a>
+            </div>
+            <div class="table-container">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Category</th>
+                            <th>Experience</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for applicant in recent_applicants %}
+                        <tr>
+                            <td>{{ applicant.full_name }}</td>
+                            <td>{{ applicant.email }}</td>
+                            <td>{{ applicant.get_applicant_category_display }}</td>
+                            <td>{{ applicant.experience_years }} yrs</td>
+                            <td>{{ applicant.created_at|date:"M d" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted">No applicants found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="mb-0"><i class="bi bi-info-circle"></i> System Summary</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong>Interviews:</strong> {{ total_interviews }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Call Logs:</strong> {{ total_calls }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>User:</strong> {{ request.user.username }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Role:</strong> {{ request.user.profile.get_role_display }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Applications by Status Chart
+        const appStatusCtx = document.getElementById('appStatusChart').getContext('2d');
+        new Chart(appStatusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: {{ app_status_labels|safe }},
+                datasets: [{
+                    data: {{ app_status_data|safe }},
+                    backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545']
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // Jobs by Posting Status Chart
+        const jobStatusCtx = document.getElementById('jobStatusChart').getContext('2d');
+        new Chart(jobStatusCtx, {
+            type: 'bar',
+            data: {
+                labels: {{ job_status_labels|safe }},
+                datasets: [{
+                    label: 'Jobs',
+                    data: {{ job_status_data|safe }},
+                    backgroundColor: '#0d6efd'
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+
+        // Daily Applications Chart
+        const dailyAppsCtx = document.getElementById('dailyAppsChart').getContext('2d');
+        new Chart(dailyAppsCtx, {
+            type: 'line',
+            data: {
+                labels: {{ daily_app_labels|safe }},
+                datasets: [{
+                    label: 'Applications',
+                    data: {{ daily_app_data|safe }},
+                    borderColor: '#0d6efd',
+                    fill: false,
+                    tension: 0.4
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+    });
+</script>
+{% endblock %}

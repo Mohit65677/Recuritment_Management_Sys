@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}{{ action }} Job - Recruitment{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'jobs:job_list' %}">Job Postings</a></li>
+                <li class="breadcrumb-item active">{{ action }} Job</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h5 class="mb-0">
+                    <i class="bi bi-{% if action == 'Create' %}plus-lg{% else %}pencil-square{% endif %}"></i>
+                    {{ action }} Job Posting
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                    {% endif %}
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.title.id_for_label }}" class="form-label">{{ form.title.label }} <span class="text-danger">*</span></label>
+                            {{ form.title }}
+                            {% if form.title.errors %}
+                            <div class="invalid-feedback">{{ form.title.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.source.id_for_label }}" class="form-label">{{ form.source.label }}</label>
+                            {{ form.source }}
+                            {% if form.source.errors %}
+                            <div class="invalid-feedback">{{ form.source.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.department.id_for_label }}" class="form-label">{{ form.department.label }} <span class="text-danger">*</span></label>
+                            {{ form.department }}
+                            {% if form.department.errors %}
+                            <div class="invalid-feedback">{{ form.department.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.location.id_for_label }}" class="form-label">{{ form.location.label }} <span class="text-danger">*</span></label>
+                            {{ form.location }}
+                            {% if form.location.errors %}
+                            <div class="invalid-feedback">{{ form.location.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">{{ form.description.label }} <span class="text-danger">*</span></label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                        <div class="invalid-feedback">{{ form.description.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text">Describe the role, responsibilities, and what the candidate will work on.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.required_skills.id_for_label }}" class="form-label">{{ form.required_skills.label }}</label>
+                        {{ form.required_skills }}
+                        {% if form.required_skills.errors %}
+                        <div class="invalid-feedback">{{ form.required_skills.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text">Comma-separated skills required for this role.</div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="{{ form.employment_type.id_for_label }}" class="form-label">{{ form.employment_type.label }}</label>
+                            {{ form.employment_type }}
+                            {% if form.employment_type.errors %}
+                            <div class="invalid-feedback">{{ form.employment_type.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label for="{{ form.experience_required.id_for_label }}" class="form-label">{{ form.experience_required.label }} (years)</label>
+                            {{ form.experience_required }}
+                            {% if form.experience_required.errors %}
+                            <div class="invalid-feedback">{{ form.experience_required.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label for="{{ form.salary_range.id_for_label }}" class="form-label">{{ form.salary_range.label }}</label>
+                            {{ form.salary_range }}
+                            {% if form.salary_range.errors %}
+                            <div class="invalid-feedback">{{ form.salary_range.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.posting_status.id_for_label }}" class="form-label">{{ form.posting_status.label }}</label>
+                            {{ form.posting_status }}
+                            {% if form.posting_status.errors %}
+                            <div class="invalid-feedback">{{ form.posting_status.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.external_reference.id_for_label }}" class="form-label">{{ form.external_reference.label }}</label>
+                            {{ form.external_reference }}
+                            {% if form.external_reference.errors %}
+                            <div class="invalid-feedback">{{ form.external_reference.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.posting_url.id_for_label }}" class="form-label">{{ form.posting_url.label }}</label>
+                        {{ form.posting_url }}
+                        {% if form.posting_url.errors %}
+                        <div class="invalid-feedback">{{ form.posting_url.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text">Indeed or other job board URL (optional).</div>
+                    </div>
+
+                    <hr class="my-4">
+                    <div class="d-flex justify-content-between">
+                        <a href="{% if job %}{% url 'jobs:job_detail' job.pk %}{% else %}{% url 'jobs:job_list' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-{% if action == 'Create' %}plus-lg{% else %}save2-fill{% endif %}"></i> {{ action }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

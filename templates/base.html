@@ -1,0 +1,93 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Recruitment Dashboard{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'home' %}">
+                <i class="bi bi-briefcase"></i> Indeed Recruitment
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="navbar-nav ms-auto">
+                <span class="nav-link text-white d-none d-md-inline-block">
+                    <i class="bi bi-person"></i> {{ request.user.get_full_name|default:request.user.username }}
+                </span>
+                <a href="{% url 'accounts:logout' %}" class="nav-link text-white">
+                    <i class="bi bi-box-arrow-right"></i> Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="wrapper">
+        <nav id="sidebar" class="bg-dark">
+            <div class="sidebar-header p-3">
+                <h5 class="text-white mb-0">Menu</h5>
+            </div>
+            <ul class="list-unstyled components">
+                <li class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <a href="{% url 'reports:dashboard' %}">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.app_name == 'jobs' %}active{% endif %}">
+                    <a href="{% url 'jobs:job_list' %}">
+                        <i class="bi bi-briefcase"></i> Jobs
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.app_name == 'applicants' %}active{% endif %}">
+                    <a href="{% url 'applicants:applicant_list' %}">
+                        <i class="bi bi-people"></i> Applicants
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.app_name == 'calling' %}active{% endif %}">
+                    <a href="{% url 'calling:call_log_list' %}">
+                        <i class="bi bi-telephone-outbound"></i> Call Logs
+                    </a>
+                </li>
+                <li class="{% if request.resolver_match.app_name == 'interviews' %}active{% endif %}">
+                    <a href="{% url 'interviews:interview_list' %}">
+                        <i class="bi bi-calendar-event"></i> Interviews
+                    </a>
+                </li>
+                {% if request.user.profile.role == "ADMIN" %}
+                <li class="{% if request.resolver_match.app_name == 'accounts' %}active{% endif %}">
+                    <a href="{% url 'admin:index' %}">
+                        <i class="bi bi-gear"></i> Administration
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+
+        <div id="content">
+            <div class="container-fluid p-4">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/dashboard.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

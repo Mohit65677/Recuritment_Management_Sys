@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}{{ applicant.full_name }} - Applicant Details{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'applicants:applicant_list' %}">Applicants</a></li>
+                <li class="breadcrumb-item active">{{ applicant.full_name }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card bg-white mb-4">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">{{ applicant.full_name }}</h5>
+                <div>
+                    <a href="{% url 'applicants:applicant_update' applicant.pk %}" class="btn btn-sm btn-warning me-2">Edit</a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p><strong class="text-muted">Email:</strong> {{ applicant.email }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong class="text-muted">Phone:</strong> {{ applicant.phone }}</p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <p><strong class="text-muted">Category:</strong> <span class="badge bg-info">{{ applicant.get_applicant_category_display }}</span></p>
+                    </div>
+                    <div class="col-md-4">
+                        <p><strong class="text-muted">Experience:</strong> {{ applicant.experience_years }} years</p>
+                    </div>
+                    <div class="col-md-4">
+                        <p><strong class="text-muted">Location:</strong> {{ applicant.location|default:"Not specified" }}</p>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <p><strong class="text-muted">Education:</strong> {{ applicant.education|default:"Not specified" }}</p>
+                </div>
+                <div class="mb-3">
+                    <p><strong class="text-muted">Skills:</strong> {{ applicant.skills|default:"Not specified" }}</p>
+                </div>
+                {% if applicant.resume %}
+                <div class="mb-3">
+                    <p><strong class="text-muted">Resume:</strong>
+                        <a href="{{ applicant.resume.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-file-earmark-pdf"></i> Download Resume
+                        </a>
+                    </p>
+                </div>
+                {% else}
+                <div class="mb-3">
+                    <p><strong class="text-muted">Resume:</strong> <span class="text-muted">Not uploaded</span></p>
+                </div>
+                {% endif %}
+                <div class="mb-3">
+                    <p><strong class="text-muted">Registered:</strong> {{ applicant.created_at|date:"M d, Y H:i" }}</p>
+                    <p><strong class="text-muted">Last updated:</strong> {{ applicant.updated_at|date:"M d, Y H:i" }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Applications -->
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="mb-0"><i class="bi bi-file-earmark-person"></i> Applications</h6>
+            </div>
+            <div class="card-body">
+                {% if applications %}
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Job</th>
+                            <th>Status</th>
+                            <th>Screening</th>
+                            <th>Shortlist Priority</th>
+                            <th>Applied At</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for app in applications %}
+                        <tr>
+                            <td>{{ app.job.title }}</td>
+                            <td>
+                                <span class="badge bg-{% if app.application_status == 'APPLIED' %}primary{% elif app.application_status == 'REVIEWING' %}info{% elif app.application_status == 'ON_HOLD' %}warning{% elif app.application_status == 'NOT_SHORTLISTED' %}secondary{% else %}dark{% endif %}">
+                                    {{ app.get_application_status_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-{% if app.screening_status == 'PASSED' %}success{% elif app.screening_status == 'FAILED' %}danger{% else %}secondary{% endif %}">
+                                    {{ app.get_screening_status_display }}
+                                </span>
+                            </td>
+                            <td>{{ app.shortlist_priority }}</td>
+                            <td>{{ app.applied_at|date:"M d, Y" }}</td>
+                            <td class="text-end">
+                                <a href="{% url 'applicants:application_screening' app.pk %}" class="btn btn-sm btn-outline-secondary">Screen</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted">No applications found for this applicant.</p>
+                {% endif %}
+                <a href="{% url 'applicants:application_create' %}?applicant={{ applicant.pk }}" class="btn btn-primary mt-3">
+                    <i class="bi bi-file-earmark-plus"></i> New Application
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-white">
+            <div class="card-header bg-white border-bottom">
+                <h6 class="mb-0"><i class="bi bi-info-circle"></i> Applicant Summary</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Total Applications</span>
+                        <span class="badge bg-primary">{{ applications.count }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Category</span>
+                        <span>{{ applicant.get_applicant_category_display }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Experience</span>
+                        <span>{{ applicant.experience_years }} years</span>
+                    </li>
+                    {% if applicant.location %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Location</span>
+                        <span>{{ applicant.location }}</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
