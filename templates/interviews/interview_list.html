@@ -97,7 +97,7 @@
                                 {{ interview.get_confirmation_status_display }}
                             </span>
                         </td>
-                        <td>{{ interview.interviewer.user.get_full_name|default:interviewer.interviewer.user.username }}</td>
+                        <td>{{ interview.interviewer.user.get_full_name|default:interview.interviewer.user.username }}</td>
                         <td class="text-end">
                             <a href="{% url 'interviews:interview_detail' interview.pk %}" class="btn btn-sm btn-outline-primary">View</a>
                             {% if interview.interview_status not in 'CANCELLED,NO_SHOW,COMPLETED' %}
