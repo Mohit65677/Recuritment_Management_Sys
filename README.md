@@ -341,8 +341,63 @@ python manage.py check   # PASSED — no issues
 python manage.py test    # PASSED — 158 tests, 0 failures
 ```
 
+## Milestone 8 — Reports and Analytics (Complete)
+
+### What was implemented
+- **All 10 reports** on the main dashboard (`reports:dashboard` at `/reports/dashboard/`):
+  1. **Total jobs** — `JobPosting.objects.count()`
+  2. **Active and closed jobs** — active, closed, draft, archived counts by `posting_status`
+  3. **Total applicants** — `Applicant.objects.count()`
+  4. **Applicant category-wise counts** — `values("applicant_category").annotate(count=Count("id"))`
+  5. **Applications per job** — top 10 jobs by application count (`values("job__title").annotate(...)`)
+  6. **Shortlisted candidates** — applications with `shortlist_priority > 0`
+  7. **On Hold and Not Shortlisted candidates** — counts by `application_status` (ON_HOLD, NOT_SHORTLISTED)
+  8. **Calling outcomes** — `CallLog` counts grouped by `call_outcome`
+  9. **Interview statistics** — counts by `interview_status`, plus completed/scheduled counts and average rating
+  10. **Interview confirmation statistics** — counts grouped by `confirmation_status`
+
+- **Dashboard charts (Chart.js):** Jobs by posting status (doughnut), applications by status (doughnut), applicant categories (bar), calling outcomes (doughnut), daily applications over last 30 days (line).
+
+- **Filters:**
+  - Date range filters on jobs, applications, calling, and interviews reports.
+  - Job filters on applications report (`job_id`).
+  - Category filters on applicants report (`applicant_category`).
+  - Status/outcome/mode/confirmation filters on respective reports.
+
+- **CSV exports (Python `csv` module), all filtered-aware and login-required:**
+  - `/reports/export/applicants/` — filtered applicant export (`export_applicants`)
+  - `/reports/export/interviews/` — interview schedule export (`export_interviews`)
+  - `/reports/export/calling/` — calling outcome export (`export_calling`)
+
+- **Final recruitment summary** (`reports:recruitment_summary` at `/reports/summary/`) — conversion funnel (applied → reviewing → shortlisted → on hold → not shortlisted → withdrawn), interview conversions, calling outcomes, consent stats.
+
+- **Calculation source:** All statistics computed from MySQL via Django ORM aggregation (`Count`, `Avg`, `values().annotate()`, `filter()`). No hardcoded values.
+
+### URL routing (reports app)
+- `/reports/dashboard/` → `reports:dashboard` (all 10 reports + charts + filters)
+- `/reports/jobs/` → `reports:report_jobs` (status, department, date filters)
+- `/reports/applicants/` → `reports:report_applicants` (search, category, location, experience filters)
+- `/reports/applications/` → `reports:report_applications` (status, screening, job filters)
+- `/reports/calling/` → `reports:report_calling` (outcome, consent, date filters)
+- `/reports/interviews/` → `reports:report_interviews` (status, mode, confirmation, date filters)
+- `/reports/export/applicants/` → `reports:export_applicants` (filtered applicant CSV)
+- `/reports/export/interviews/` → `reports:export_interviews` (interview schedule CSV)
+- `/reports/export/calling/` → `reports:export_calling` (calling outcomes CSV)
+- `/reports/summary/` → `reports:recruitment_summary` (final recruitment summary)
+
+### Protection
+- All report views require `@login_required`; unauthenticated users redirect to login with `next` parameter.
+
+### Tests
+- 33 reports tests covering dashboard calculations, per-report views, filters, login protection, and all three CSV exports — all passing.
+
+### Verification
+```
+python manage.py check   # PASSED — no issues
+python manage.py test    # PASSED — all tests pass (reports + full suite)
+```
+
 ## Next Milestone (not started)
-- CSV exports in reports app.
 - Calling provider live integration (Twilio/Exotel) — see docs/calling_provider_integration.md.
 
 

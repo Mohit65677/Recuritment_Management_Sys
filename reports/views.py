@@ -8,8 +8,8 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from applicants.models import Applicant, Application, ApplicantCategory
-from calling.models import CallLog, CallOutcome
-from interviews.models import Interview, InterviewStatus, ConfirmationStatus
+from calling.models import CallLog, CallOutcome, ConsentStatus
+from interviews.models import Interview, InterviewStatus, ConfirmationStatus, InterviewMode
 from jobs.models import JobPosting
 
 
@@ -49,6 +49,7 @@ def reports_dashboard(request):
     )
     apps_per_job_labels = [item["job__title"] for item in apps_per_job]
     apps_per_job_data = [item["count"] for item in apps_per_job]
+    apps_per_job_zipped = list(zip(apps_per_job_labels, apps_per_job_data))
 
     # ===== Report 6: Shortlisted Candidates =====
     shortlisted_candidates = (
@@ -156,6 +157,9 @@ def reports_dashboard(request):
     daily_app_labels = [str(item["day"]) for item in daily_apps]
     daily_app_data = [item["count"] for item in daily_apps]
 
+    # Dashboard summary
+    total_applications = Application.objects.count()
+
     context = {
         # Report 1
         "total_jobs": total_jobs,
@@ -172,6 +176,7 @@ def reports_dashboard(request):
         # Report 5
         "apps_per_job_labels": apps_per_job_labels,
         "apps_per_job_data": apps_per_job_data,
+        "apps_per_job_zipped": apps_per_job_zipped,
         # Report 6
         "shortlisted_candidates": shortlisted_candidates,
         "shortlisted_count": shortlisted_count,
@@ -199,6 +204,8 @@ def reports_dashboard(request):
         "app_status_data": app_status_chart_data,
         "daily_app_labels": daily_app_labels,
         "daily_app_data": daily_app_data,
+        # Dashboard summary
+        "total_applications": total_applications,
         # Filter options
         "categories": ApplicantCategory.choices,
         "jobs": JobPosting.objects.all(),
@@ -411,7 +418,7 @@ def report_calling(request):
         .annotate(count=Count("id"))
         .order_by("consent_status")
     )
-    consent_map = dict(CallLog.ConsentStatus.choices)
+    consent_map = dict(ConsentStatus.choices)
     consent_summary_list = []
     for item in consent_summary:
         consent_summary_list.append(
@@ -431,7 +438,7 @@ def report_calling(request):
         "date_from": date_from,
         "date_to": date_to,
         "call_outcomes": CallOutcome.choices,
-        "consent_statuses": CallLog.ConsentStatus.choices,
+        "consent_statuses": ConsentStatus.choices,
     }
     return render(request, "reports/report_calling.html", context)
 
@@ -675,7 +682,7 @@ def export_calling_csv(request):
         ]
     )
 
-    consent_map = dict(CallLog.ConsentStatus.choices)
+    consent_map = dict(ConsentStatus.choices)
     outcome_map = dict(CallOutcome.choices)
     for c in calls:
         writer.writerow(

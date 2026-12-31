@@ -7,7 +7,7 @@ from datetime import timedelta
 from accounts.models import Profile
 from applicants.models import Applicant, Application, ApplicantCategory
 from jobs.models import JobPosting
-from calling.models import CallLog, CallOutcome
+from calling.models import CallLog, CallOutcome, ConsentStatus
 from interviews.models import Interview, InterviewStatus, ConfirmationStatus, InterviewMode
 
 
@@ -89,7 +89,7 @@ class ReportsDashboardTest(TestCase):
 
         self.call1 = CallLog.objects.create(
             applicant=self.applicant1,
-            consent_status=CallLog.ConsentStatus.GIVEN,
+            consent_status=ConsentStatus.GIVEN,
             consent_recorded_at=timezone.now(),
             call_outcome=CallOutcome.INTERESTED,
             call_duration_seconds=120,
@@ -278,6 +278,11 @@ class ReportApplicationsTest(TestCase):
             email="test@example.com",
             phone="+919876543212",
         )
+        self.applicant2 = Applicant.objects.create(
+            full_name="Test Candidate 2",
+            email="test2@example.com",
+            phone="+919876543213",
+        )
         self.app1 = Application.objects.create(
             applicant=self.applicant,
             job=self.job,
@@ -286,7 +291,7 @@ class ReportApplicationsTest(TestCase):
             shortlist_priority=5,
         )
         self.app2 = Application.objects.create(
-            applicant=self.applicant,
+            applicant=self.applicant2,
             job=self.job,
             application_status=Application.ApplicationStatus.REVIEWING,
             screening_status=Application.ScreeningStatus.PASSED,
@@ -330,7 +335,7 @@ class ReportCallingTest(TestCase):
 
         self.call1 = CallLog.objects.create(
             applicant=self.applicant,
-            consent_status=CallLog.ConsentStatus.GIVEN,
+            consent_status=ConsentStatus.GIVEN,
             consent_recorded_at=timezone.now(),
             call_outcome=CallOutcome.INTERESTED,
             call_duration_seconds=120,
@@ -338,7 +343,7 @@ class ReportCallingTest(TestCase):
         )
         self.call2 = CallLog.objects.create(
             applicant=self.applicant,
-            consent_status=CallLog.ConsentStatus.NOT_GIVEN,
+            consent_status=ConsentStatus.NOT_GIVEN,
             call_outcome=CallOutcome.NO_ANSWER,
             simulated_call=True,
         )
@@ -448,7 +453,7 @@ class RecruitmentSummaryTest(TestCase):
 
         self.call = CallLog.objects.create(
             applicant=self.applicant,
-            consent_status=CallLog.ConsentStatus.GIVEN,
+            consent_status=ConsentStatus.GIVEN,
             consent_recorded_at=timezone.now(),
             call_outcome=CallOutcome.INTERESTED,
             simulated_call=True,
@@ -515,7 +520,7 @@ class CSVExportTest(TestCase):
 
         self.call = CallLog.objects.create(
             applicant=self.applicant,
-            consent_status=CallLog.ConsentStatus.GIVEN,
+            consent_status=ConsentStatus.GIVEN,
             consent_recorded_at=timezone.now(),
             call_outcome=CallOutcome.INTERESTED,
             call_duration_seconds=120,

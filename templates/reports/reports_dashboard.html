@@ -228,10 +228,10 @@
                 <tr><th>Job Title</th><th>Applications</th></tr>
             </thead>
             <tbody>
-                {% for i in range(apps_per_job_labels|length) %}
+                {% for label, count in apps_per_job_zipped %}
                 <tr>
-                    <td>{{ apps_per_job_labels[i] }}</td>
-                    <td>{{ apps_per_job_data[i] }}</td>
+                    <td>{{ label }}</td>
+                    <td>{{ count }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

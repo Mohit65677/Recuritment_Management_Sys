@@ -95,7 +95,7 @@ class DashboardAccessTest(TestCase):
         self.client.login(username="recruiter1", password="TestPass123!")
         response = self.client.get(reverse("reports:dashboard"))
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "reports/dashboard.html")
+        self.assertTemplateUsed(response, "reports/reports_dashboard.html")
 
     def test_admin_can_access_dashboard(self):
         self.client.login(username="admin1", password="AdminPass123!")

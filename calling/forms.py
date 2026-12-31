@@ -25,9 +25,7 @@ class ConsentRecordForm(forms.ModelForm):
         consent_recorded_at = cleaned_data.get("consent_recorded_at")
 
         if consent_status == ConsentStatus.GIVEN and not consent_recorded_at:
-            cleaned_data["consent_recorded_at"] = ValidationError(
-                "Consent timestamp is required when consent is given."
-            )
+            raise ValidationError("Consent timestamp is required when consent is given.")
         return cleaned_data
 
 
